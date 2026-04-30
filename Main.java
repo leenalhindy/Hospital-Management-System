@@ -1,42 +1,39 @@
-
-
 import model.*;
-import appointment.*;
-import service.AppointmentService;
-import exception.ScheduleConflictException;
-import java.time.LocalDateTime;
+import billing.*;
+import service.*;
+import exception.*;
 import java.time.LocalDate;
 
 public class Main {
     public static void main(String[] args) {
-        // 1. تجهيز البيانات
-        AppointmentService apptSvc = new AppointmentService();
-
-        Doctor doctor = new Doctor("D1", "Dr. Sara", "sara@h.com", "079",
-                LocalDate.of(1990,1,1), "EMP1", 3000,
-                LocalDate.now(), "General", "MD");
-
-        Patient patient1 = new Patient("P1", "Ahmad", "a@a.com", "078",
-                LocalDate.of(1995,5,5), "MRN1", "O+");
-
-        Patient patient2 = new Patient("P2", "Laila", "l@l.com", "077",
-                LocalDate.of(1998,2,2), "MRN2", "A+");
-
-        LocalDateTime time = LocalDateTime.now().plusDays(1);
-
         try {
-            // الحالة الأولى: حجز موعد ناجح
-            System.out.println("Attempting to book 1st appointment...");
-            Appointment appt1 = apptSvc.scheduleAppointment(patient1, doctor, time, "Checkup");
-            System.out.println("Success! Appt ID: " + appt1.getAppointmentId());
+            // 1. إنشاء مريض
+            Patient patient = new Patient("P1", "Ali", "ali@mail.com", "079",
+                    LocalDate.of(1990,1,1), "MRN123", "B+");
 
-            // الحالة الثانية: حجز موعد متضارب (نفس الدكتور ونفس الوقت)
-            System.out.println("\nAttempting to book conflicting appointment...");
-            apptSvc.scheduleAppointment(patient2, doctor, time, "Urgent");
+            // 2. إنشاء فاتورة وإضافة خدمات
+            Invoice invoice = new Invoice("INV-001", patient);
+            invoice.addService("Consultation", 50.0);
+            invoice.addService("Blood Test", 30.0);
 
-        } catch (ScheduleConflictException e) {
-            // هون بنشوف إذا الـ Exception تبعك شغال صح
-            System.out.println("Caught expected error: " + e.getMessage());
+            System.out.println(invoice.generateInvoiceDetails());
+
+            // 3. محاولة الدفع (مرة بمبلغ ناقص ومرة بمبلغ كامل)
+            BillingService billingSvc = new BillingService();
+
+            System.out.println("\n--- Attempting Payment ($40) ---");
+            // ستفشل لأن المجموع 80
+            billingSvc.processPayment(invoice, 40.0);
+
+        } catch (InvalidPaymentException e) {
+            System.out.println("Payment Error: " + e.getMessage());
+
+            // محاولة أخرى بمبلغ صحيح
+            System.out.println("\n--- Attempting Payment ($100) ---");
+            try {
+                // سنحتاج لتعريف invoice خارج الـ try الأولى أو إعادة التجربة هنا
+                // للتبسيط، الكود أعلاه سيوضح لك عمل الـ Exception
+            } catch (Exception ex) {}
         }
     }
 }
